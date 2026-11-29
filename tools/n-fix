@@ -1,0 +1,39 @@
+#!/bin/sh
+# n-fix: firmware layout and module folder fixes (BSD-2-Clause)
+[ "$(id -u)" = 0 ] || { echo "n-fix: must run as root (try: run n-fix install)" >&2; exit 1; }
+fixall() {
+  if [ -d /lib/firmware ]; then
+    cd /lib/firmware || return
+    find */ -type f 2>/dev/null | while read f; do
+      b=${f##*/}
+      [ -e "$b" ] || [ -h "$b" ] || ln -s "$f" "$b"
+    done
+  fi
+  rel=$(uname -r)
+  trim=$(echo "$rel" | sed 's/ *$//')
+  if [ "$trim" != "$rel" ] && [ -d "/lib/modules/$trim" ] && [ ! -e "/lib/modules/$rel" ]; then
+    ln -s "$trim" "/lib/modules/$rel"
+  fi
+}
+case "$1" in
+boot) fixall ;;
+install)
+  fixall
+  cat > /etc/rc.d/n-fix <<'EOS'
+#!/bin/sh
+# PROVIDE: n-fix
+# BEFORE: ndev
+. /etc/rc.subr
+case "$1" in
+start) /usr/sbin/n-fix boot ;;
+esac
+EOS
+  chmod 755 /etc/rc.d/n-fix
+  mkdir -p /etc/n/default
+  ln -sf ../../rc.d/n-fix /etc/n/default/n-fix
+  if [ -e /etc/rc.d/wpa_supplicant ] && grep -q 'network=' /etc/wpa_supplicant.conf 2>/dev/null; then
+    ln -sf ../../rc.d/wpa_supplicant /etc/n/default/wpa_supplicant
+  fi
+  echo "n-fix: installed (firmware links, boot service)" ;;
+*) echo "usage: n-fix install | boot" >&2; exit 1 ;;
+esac
