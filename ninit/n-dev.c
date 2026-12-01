@@ -33,6 +33,8 @@ static int nmods, capmods, skipped;
 static struct alias *aliases;
 static int naliases, capalias;
 static char moddir[512];
+static int ensure_index(void);
+static int dryrun;
 
 static void *xrealloc(void *p, size_t n)
 {
@@ -130,7 +132,7 @@ static int readindex(void)
     for (line = strtok_r(buf, "\n", &sv); line; line = strtok_r(NULL, "\n", &sv)) {
         if (!(colon = strchr(line, ':'))) continue;
         *colon = 0;
-        m = &mods[addmod(line)];
+        { int mi = addmod(line); m = &mods[mi]; }
         for (tok = strtok_r(colon + 1, " ", &sv2); tok; tok = strtok_r(NULL, " ", &sv2)) {
             m->dep = xrealloc(m->dep, (m->ndep + 1) * sizeof *m->dep);
             m->dep[m->ndep++] = tok;
@@ -171,6 +173,7 @@ static int insert(const char *rel)
     int fd, e, flags = 0;
 
     snprintf(p, sizeof p, "%s/%s", moddir, rel);
+    if (dryrun) { printf("n-dev: would load %s\n", rel); return 0; }
     if ((fd = open(p, O_RDONLY | O_CLOEXEC)) < 0) {
         fprintf(stderr, "n-dev: %s: %s\n", p, strerror(errno));
         return -1;
@@ -400,7 +403,7 @@ static int depmod(void)
 
     walk("");
     if (!nmods) {
-        fprintf(stderr, "n-dev: no .ko modules found in %s\n", moddir);
+        fprintf(stderr, "n-dev: no .ko modules found in '%s'\n", moddir);
         if (skipped)
             fprintf(stderr, "n-dev: %d compressed modules found; use depmod from kmod\n", skipped);
         return 1;
@@ -430,24 +433,96 @@ static int depmod(void)
     return 0;
 }
 
+/* load modules by name or alias, like modprobe (the kernel runs /sbin/modprobe -q -- NAME) */
+static int modprobe(int argc, char **argv, int first)
+{
+    int i, m;
+    char *n;
+
+    if (ensure_index() < 0) {
+        fprintf(stderr, "n-dev: cannot build the module index in '%s'\n", moddir);
+        return 1;
+    }
+    for (i = first; i < argc; i++) {
+        if (argv[i][0] == '-' || strchr(argv[i], '='))
+            continue;
+        n = xstrdup(argv[i]);
+        norm(n);
+        if ((m = findmod(n)) >= 0)
+            loadmod(m);
+        else
+            handle(argv[i]);
+        free(n);
+    }
+    return 0;
+}
+
+static void fixmoddir(const char *rel)
+{
+    char t[256], e[256];
+    DIR *d;
+    struct dirent *de;
+    size_t n;
+
+    snprintf(moddir, sizeof moddir, "/lib/modules/%s", rel);
+    if (access(moddir, F_OK) == 0) return;
+    snprintf(t, sizeof t, "%s", rel);
+    for (n = strlen(t); n > 0 && (unsigned char)t[n - 1] <= ' '; n--) t[n - 1] = 0;
+    snprintf(moddir, sizeof moddir, "/lib/modules/%s", t);
+    if (access(moddir, F_OK) == 0) return;
+    if ((d = opendir("/lib/modules"))) {
+        while ((de = readdir(d))) {
+            snprintf(e, sizeof e, "%s", de->d_name);
+            for (n = strlen(e); n > 0 && (unsigned char)e[n - 1] <= ' '; n--) e[n - 1] = 0;
+            if (de->d_name[0] != '.' && !strcmp(e, t)) {
+                snprintf(moddir, sizeof moddir, "/lib/modules/%s", de->d_name);
+                fprintf(stderr, "n-dev: using folder '%s' for kernel '%s'\n", moddir, t);
+                break;
+            }
+        }
+        closedir(d);
+    }
+}
+
+static int ensure_index(void)
+{
+    if (readindex() >= 0 && readaliases() >= 0) return 0;
+    nmods = 0;
+    if (depmod() != 0) return -1;
+    nmods = 0;
+    if (readindex() < 0 || readaliases() < 0) return -1;
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     struct utsname u;
+    const char *prog;
     int s = -1;
 
     uname(&u);
-    snprintf(moddir, sizeof moddir, "/lib/modules/%s", u.release);
+    fixmoddir(u.release);
     if (argc > 1 && !strcmp(argv[1], "-d"))
         return depmod();
-    if (access(moddir, F_OK) < 0) {
-        fprintf(stderr, "n-dev: no %s, nothing to load\n", moddir);
-        if (argc > 1 && !strcmp(argv[1], "-c")) return 0; for (;;) pause();
+    prog = strrchr(argv[0], '/');
+    prog = prog ? prog + 1 : argv[0];
+    if (!strcmp(prog, "modprobe"))
+        return modprobe(argc, argv, 1);
+    if (argc > 2 && (!strcmp(argv[1], "-l") || !strcmp(argv[1], "-L"))) {
+        dryrun = argv[1][1] == 'L';
+        return modprobe(argc, argv, 2);
     }
-    if (readindex() < 0 || readaliases() < 0) {
-        fprintf(stderr, "n-dev: no module index in %s (run: n-dev -d)\n", moddir);
+    if (access(moddir, F_OK) < 0) {
+        fprintf(stderr, "n-dev: no folder '%s', nothing to load\n", moddir);
+        if (argc > 1 && (!strcmp(argv[1], "-c") || !strcmp(argv[1], "-n"))) return 0; for (;;) pause();
+    }
+    if (ensure_index() < 0) {
+        fprintf(stderr, "n-dev: cannot build the module index in '%s'\n", moddir);
         return 1;
     }
-    if (!(argc > 1 && !strcmp(argv[1], "-c")))
+    if (argc > 1 && !strcmp(argv[1], "-n"))
+        dryrun = 1;
+    if (!(argc > 1 && (!strcmp(argv[1], "-c") || !strcmp(argv[1], "-n"))))
         s = openuevent();
     scan("/sys/devices");
     if (s < 0) return 0;
