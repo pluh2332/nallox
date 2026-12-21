@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nallox — ports</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html">
+      <img class="logo" src="logo.png" alt="nallox logo">
+    </a>
+    <p class="intro">nallox ports</p>
+  </header>
+
+  <hr>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="https://github.com/pluh2332/nallox/releases">Releases</a>
+  </nav>
+
+  <main>
+    <p id="status">loading ports...</p>
+    <ul id="ports-list" class="ports"></ul>
+  </main>
+
+  <script>
+    fetch("https://api.github.com/repos/pluh2332/nallox-ports/contents/")
+      .then(r => r.json())
+      .then(items => {
+        const list = document.getElementById("ports-list");
+        const status = document.getElementById("status");
+        const dirs = items.filter(i => i.type === "dir" && !i.name.startsWith("."));
+
+        if (!dirs.length) {
+          status.textContent = "no ports found.";
+          return;
+        }
+
+        status.textContent = `${dirs.length} ports`;
+        dirs.forEach(d => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = d.html_url;
+          a.textContent = d.name;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      })
+      .catch(() => {
+        document.getElementById("status").textContent =
+          "could not load ports (github api rate limit or network error).";
+      });
+  </script>
+</body>
+</html>
