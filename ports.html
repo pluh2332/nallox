@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nallox — ports</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html">
+      <img class="logo" src="logo.png" alt="nallox logo">
+    </a>
+    <p class="intro">nallox ports</p>
+  </header>
+
+  <hr>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="https://github.com/pluh2332/nallox/releases">Releases</a>
+  </nav>
+
+  <main>
+    <p id="status">loading ports...</p>
+    <ul id="ports-list" class="ports"></ul>
+  </main>
+
+  <script>
+    const TAG_MAP = {
+      // "port-name": "tag",
+    };
+
+    function getTag(name) {
+      const n = name.toLowerCase();
+      if (TAG_MAP[n]) return TAG_MAP[n];
+      if (n.startsWith("lib") || n.endsWith("lib") || n.includes("-lib")) return "lib";
+      if (/^(vim|nvim|neovim|nano|emacs|micro|helix|kakoune|vi|ed)$/.test(n)) return "editor";
+      if (/(wayland|wlroots|sway|hypr|niri|waybar|xwayland|seatd|foot|kitty|alacritty)/.test(n)) return "wayland";
+      if (/^(sh|bash|zsh|ksh|mksh|loksh|dash|fish|ash|nbsh)$/.test(n)) return "shell";
+      if (/(curl|wget|ssh|git|wpa|dhcp|net|tls|ssl|dns|ip)/.test(n)) return "net";
+      if (/(gcc|clang|llvm|make|cmake|meson|ninja|python|perl|rust|go|lua|c)/.test(n)) return "dev";
+      if (/(font|freetype|harfbuzz|ttf|otf)/.test(n)) return "font";
+      return "tool";
+    }
+
+    fetch("https://api.github.com/repos/pluh2332/nallox-ports/contents/")
+      .then(r => r.json())
+      .then(items => {
+        const list = document.getElementById("ports-list");
+        const status = document.getElementById("status");
+        const dirs = items.filter(i => i.type === "dir" && !i.name.startsWith("."));
+
+        if (!dirs.length) {
+          status.textContent = "no ports found.";
+          return;
+        }
+
+        status.textContent = `${dirs.length} ports`;
+        dirs.forEach(d => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = d.html_url;
+          a.textContent = d.name;
+
+          const tag = document.createElement("span");
+          tag.textContent = getTag(d.name);
+          tag.style.color = "#666";
+
+          li.appendChild(a);
+          li.appendChild(tag);
+          list.appendChild(li);
+        });
+      })
+      .catch(() => {
+        document.getElementById("status").textContent =
+          "could not load ports (github api rate limit or network error).";
+      });
+  </script>
+</body>
+</html>
