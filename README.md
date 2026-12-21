@@ -2,7 +2,7 @@
 
 ## Credits and disclaimer
 
-NalloX is built from or on top of NetBSD, LLVM, musl, bmake, pkgsrc and the
+NalloX is built from or on top of NetBSD, LLVM, musl, bmake, nallox-ports (not pkgsrc anymore) and the
 Linux kernel. NalloX is not affiliated with or endorsed by the NetBSD
 Foundation, the Linux Foundation, or any of these projects.
 
