@@ -1,5 +1,5 @@
 #!/bin/sh
-# n-pkg: thin front end for pkgsrc (BSD-2-Clause)
+# n-pkg: not anything anymore, cutting pkgsrc off (BSD-2-Clause)
 PKGSRC=/usr/pkgsrc
 LOGDIR=/var/log/n-pkg
 PATH=/usr/pkg/bin:/usr/pkg/sbin:$PATH
