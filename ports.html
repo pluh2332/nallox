@@ -1,17 +1,15 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>nallox — ports</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <a href="index.html">
-      <img class="logo" src="logo.png" alt="nallox logo">
-    </a>
-    <p class="intro">nallox ports</p>
+    <img src="logo.png" alt="nallox logo" class="logo">
+    <p class="subtitle">nallox ports</p>
   </header>
 
   <hr>
@@ -22,60 +20,160 @@
   </nav>
 
   <main>
-    <p id="status">loading ports...</p>
-    <ul id="ports-list" class="ports"></ul>
+    <p id="port-count">Loading ports...</p>
+    <div id="ports-list"></div>
   </main>
 
   <script>
-    const TAG_MAP = {
-      // "port-name": "tag",
+    const REPO = 'pluh2332/nallox-ports';
+    const IGNORE = new Set(['tools', 'BUILDTOOLS', 'LICENSE', '.git', '.github']);
+
+    const TAG_RULES = {
+      exact: {
+        // audio
+        'alsa-lib': 'audio',
+
+        // games
+        'bsd-games': 'games',
+
+        // editors
+        'vim': 'editor',
+        'vis': 'editor',
+
+        // shells
+        'dash': 'shell',
+        'mksh': 'shell',
+        'oksh': 'shell',
+        'rc': 'shell',
+        'tcsh': 'shell',
+
+        // terminals & multiplexers
+        'foot': 'term',
+        'tmux': 'term',
+
+        // wayland / x11 / graphics
+        'fuzzel': 'wayland',
+        'grim': 'wayland',
+        'slurp': 'wayland',
+        'yambar': 'wayland',
+        'wayland': 'wayland',
+        'wayland-protocols': 'wayland',
+        'wlroots': 'wayland',
+        'scenefx': 'wayland',
+        'nallox-wayland': 'wayland',
+        'seatd': 'wayland',
+        'xwayland': 'x11',
+        'xkbcomp': 'x11',
+        'xkeyboard-config': 'x11',
+        'xorgproto': 'x11',
+        'xtrans': 'x11',
+        'util-macros': 'x11',
+        'mesa': 'gfx',
+        'cairo': 'gfx',
+        'pixman': 'gfx',
+        'fcft': 'gfx',
+        'fontconfig': 'fonts',
+        'freetype': 'fonts',
+        'inter': 'fonts',
+        'jetbrains-mono': 'fonts',
+        'noto-sans': 'fonts',
+        'noto-sans-mono': 'fonts',
+        'noto-serif': 'fonts',
+
+        // build & dev tools
+        'bison': 'build',
+        'cmake': 'build',
+        'flex': 'build',
+        'gmake': 'build',
+        'm4': 'build',
+        'meson': 'build',
+        'ninja': 'build',
+        'pkgconf': 'build',
+        'scdoc': 'build',
+        'git-base': 'dev',
+
+        // languages
+        'lua': 'lang',
+        'lpeg': 'lang',
+        'perl': 'lang',
+        'python3': 'lang',
+
+        // network & security
+        'curl': 'net',
+        'openssh': 'net',
+        'libressl': 'sec',
+        'opendoas': 'sys',
+
+        // system / cli utilities
+        'btop': 'sys',
+        'htop': 'sys',
+        'pfetch': 'sys',
+        'file': 'util',
+        'jq': 'util',
+        'hwdata': 'sys',
+        'usbutils': 'sys',
+
+        // database
+        'sqlite': 'db',
+
+        // documentation
+        'man-pages': 'docs',
+        'mandoc': 'docs',
+
+        // core libs (without lib- prefix)
+        'expat': 'lib',
+        'mtdev': 'lib',
+        'ncurses': 'lib',
+        'tllist': 'lib',
+        'zlib': 'lib',
+      },
+
+      patterns: [
+        { match: /-fonts$|^font-/, tag: 'fonts' },
+        { match: /^libX|^xcb-|^libxcb/, tag: 'x11' },
+        { match: /^lib/, tag: 'lib' },
+      ],
     };
 
     function getTag(name) {
-      const n = name.toLowerCase();
-      if (TAG_MAP[n]) return TAG_MAP[n];
-      if (n.startsWith("lib") || n.endsWith("lib") || n.includes("-lib")) return "lib";
-      if (/^(vim|nvim|neovim|nano|emacs|micro|helix|kakoune|vi|ed)$/.test(n)) return "editor";
-      if (/(wayland|wlroots|sway|hypr|niri|waybar|xwayland|seatd|foot|kitty|alacritty)/.test(n)) return "wayland";
-      if (/^(sh|bash|zsh|ksh|mksh|loksh|dash|fish|ash|nbsh)$/.test(n)) return "shell";
-      if (/(curl|wget|ssh|git|wpa|dhcp|net|tls|ssl|dns|ip)/.test(n)) return "net";
-      if (/(gcc|clang|llvm|make|cmake|meson|ninja|python|perl|rust|go|lua|c)/.test(n)) return "dev";
-      if (/(font|freetype|harfbuzz|ttf|otf)/.test(n)) return "font";
-      return "tool";
+      if (TAG_RULES.exact[name]) return TAG_RULES.exact[name];
+      for (const rule of TAG_RULES.patterns) {
+        if (rule.match.test(name)) return rule.tag;
+      }
+      return 'misc';
     }
 
-    fetch("https://api.github.com/repos/pluh2332/nallox-ports/contents/")
-      .then(r => r.json())
-      .then(items => {
-        const list = document.getElementById("ports-list");
-        const status = document.getElementById("status");
-        const dirs = items.filter(i => i.type === "dir" && !i.name.startsWith("."));
+    async function loadPorts() {
+      const countEl = document.getElementById('port-count');
+      const listEl = document.getElementById('ports-list');
 
-        if (!dirs.length) {
-          status.textContent = "no ports found.";
-          return;
-        }
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/contents`);
+        if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
+        const items = await res.json();
 
-        status.textContent = `${dirs.length} ports`;
-        dirs.forEach(d => {
-          const li = document.createElement("li");
-          const a = document.createElement("a");
-          a.href = d.html_url;
-          a.textContent = d.name;
+        const ports = items
+          .filter(i => i.type === 'dir' && !IGNORE.has(i.name))
+          .sort((a, b) => a.name.localeCompare(b.name));
 
-          const tag = document.createElement("span");
-          tag.textContent = getTag(d.name);
-          tag.style.color = "#666";
+        countEl.textContent = `${ports.length} ports`;
 
-          li.appendChild(a);
-          li.appendChild(tag);
-          list.appendChild(li);
-        });
-      })
-      .catch(() => {
-        document.getElementById("status").textContent =
-          "could not load ports (github api rate limit or network error).";
-      });
+        listEl.innerHTML = ports.map(p => {
+          const tag = getTag(p.name);
+          return `
+            <div class="port-row">
+              <a href="${p.html_url}" target="_blank" rel="noopener">${p.name}</a>
+              <span class="tag">${tag}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        countEl.textContent = 'Failed to load ports.';
+        console.error(err);
+      }
+    }
+
+    loadPorts();
   </script>
 </body>
 </html>
