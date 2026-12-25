@@ -1,0 +1,10 @@
+#!/bin/sh
+# n-sync: fetch the nallox ports tree (BSD-2-Clause)
+set -e
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+curl -fL -o "$t/ports.tar.gz" https://github.com/pluh2332/nallox-ports/archive/refs/heads/main.tar.gz
+tar -xzf "$t/ports.tar.gz" -C "$t"
+mkdir -p /usr/ports
+cp -R "$t/nallox-ports-main/." /usr/ports/
+echo "n-sync: ports updated"
