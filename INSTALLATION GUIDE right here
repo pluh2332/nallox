@@ -126,15 +126,8 @@ Remove the live CD. nallox starts `ninit` as `/sbin/init`, which mounts the virt
 Extra software comes from pkgsrc through the `n-pkg` wrapper:
 
 ```
-run n-pkg setup
-run n-pkg add gmake
+run n-pkg sync (needs wifi obv)
+eg: run n-pkg add gmake
 ```
+if wanting to check all packages go to pluh2332.github.io/nallox and go to ports and you get infinite opsex
 
-`n-pkg setup` downloads pkgsrc, bootstraps it into `/usr/pkg` and sets up `PATH`. It needs a network connection and takes a while. Install `gmake` if you want to build kernels inside nallox. Other commands: `n-pkg add NAME`, `remove`, `search`, `list`, `log NAME` and `status`.
-
-
-## Notes
-
-- **BIOS machines** are not covered. For BIOS, install Limine or extlinux and point it at the same kernel with the same `root=` command line.
-- **initramfs** is not needed. If you want one anyway, `dracut` or `mkinitcpio` from the live CD can build it, and you add `initrd=` to the boot entry.
-- **Locked root:** the tarball ships `root` locked (`*` in `/etc/shadow`). Section 3 is what lets you log in.
