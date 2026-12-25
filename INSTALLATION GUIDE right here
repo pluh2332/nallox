@@ -76,7 +76,7 @@ On other live CDs, install `make`, a C compiler, `bc`, `flex`, `bison`, `perl`, 
 ```
 mkdir -p /mnt/var/tmp
 cd /mnt/var/tmp
-curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.48.tar.xz
+curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.48.tar.xz  (the newest one at the time which im updating this is https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.11.tar.xz stable)
 tar -xf linux-6.18.48.tar.xz
 cd linux-6.18.48
 ## use this if u know what you're doing,this is supposed to be a minimalist config which might not have working drivers most times cp /mnt/usr/share/nallox/kernel-config .config
@@ -85,7 +85,6 @@ make -j$(nproc)
 ls -l arch/x86/boot/bzImage
 ```
 
-The shipped config has EFI stub boot, ext4, NVMe, AHCI, VirtIO block, USB storage and devtmpfs built in, so no initramfs is needed. 6.18.48 is the version the config was made with. Other versions usually work with `make olddefconfig`, but the download path changes with the major version (`v7.x` for 7.x kernels). Add `LLVM=1` to both `make` lines to build with clang and lld.
 
 nallox has no udev, so modules are not loaded automatically. A driver you need at boot (a Wi-Fi chip, for example) must be built in. Run `make menuconfig` before the final `make` and set it to `y`.
 
@@ -117,15 +116,12 @@ umount -R /mnt
 reboot
 ```
 
-Remove the live CD. nallox starts `ninit` as `/sbin/init`, which mounts the virtual filesystems and runs `/etc/rc`. Log in as the user you created.
-
 ## 7. After the first boot
 
-Extra software comes from pkgsrc through the `n-pkg` wrapper:
-
+setup n-pkg maybe after getting wifi working 
 ```
 run n-pkg sync (needs wifi obv)
 eg: run n-pkg add gmake
 ```
-if wanting to check all packages go to pluh2332.github.io/nallox and go to ports and you get infinite opsex
+if wanting to check all packages go to pluh2332.github.io/nallox and go to ports and you also get infinite opsex
 
