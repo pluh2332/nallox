@@ -2,8 +2,6 @@
 there isnt any installation disk, only a .tar.xz and this guide.
 
 ```
-(variable) URL=https://github.com/pluh2332/nallox/releases/download/v0.2.0/nallox-rootfs.tar.xz
-```
 
 ## 1. Partition and format
 
@@ -24,11 +22,11 @@ mkfs.ext4 -L nallox-root /dev/diskp2
 mount /dev/diskp2 /mnt
 mkdir -p /mnt/boot
 mount /dev/diskp1 /mnt/boot
-curl -L "$URL" | tar -xJpf - -C /mnt --numeric-owner
+curl -L https://github.com/pluh2332/nallox/releases/download/v0.3.0/nallox-rootfs.tar.xz | tar -xJpf - -C /mnt --numeric-owner
 ls /mnt
 
-```
-curl -L -o /tmp/rootfs.tar.xz "$URL"
+``` you could also just do this if you dont want the file in your / (then unpack it)
+ curl -L -o /tmp/rootfs.tar.xz https://github.com/pluh2332/nallox/releases/download/v0.3.0/nallox-rootfs.tar.xz
 ls -l /tmp/rootfs.tar.xz
 ```
 
