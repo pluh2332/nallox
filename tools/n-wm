@@ -1,5 +1,6 @@
 #!/bin/sh
 # n-wm: set up the Wayland environment and start a window manager (BSD-2-Clause)
+export WLR_RENDERER_ALLOW_SOFTWARE=1
 if [ -z "$1" ]; then
   echo "usage: n-wm NAME [args]"
   echo "installed:"; ls /var/db/n-pkg/wm 2>/dev/null | sed 's/\.list$//'
