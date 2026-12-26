@@ -1,5 +1,6 @@
 #!/bin/sh
 # n-wm: set up the Wayland environment and start a window manager (BSD-2-Clause)
+grep -q "^0" /sys/class/drm/card0/device/virtio*/features 2>/dev/null && case $1 in dwl|labwc) export WLR_RENDERER=pixman ;; esac
 ls -d /sys/class/drm/card0/device/virtio* >/dev/null 2>&1 && export WLR_NO_HARDWARE_CURSORS=1
 export WLR_RENDERER_ALLOW_SOFTWARE=1
 if [ -z "$1" ]; then
