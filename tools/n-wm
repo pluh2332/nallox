@@ -1,0 +1,20 @@
+#!/bin/sh
+# n-wm: set up the Wayland environment and start a window manager (BSD-2-Clause)
+if [ -z "$1" ]; then
+  echo "usage: n-wm NAME [args]"
+  echo "installed:"; ls /var/db/n-pkg/wm 2>/dev/null | sed 's/\.list$//'
+  exit 1
+fi
+command -v "$1" >/dev/null || { echo "n-wm: $1 not found" >&2; exit 1; }
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+  export XDG_RUNTIME_DIR=/tmp/runtime-$(id -u)
+  mkdir -m 700 $XDG_RUNTIME_DIR 2>/dev/null
+  [ -O $XDG_RUNTIME_DIR ] && [ ! -h $XDG_RUNTIME_DIR ] || { echo "n-wm: bad $XDG_RUNTIME_DIR" >&2; exit 1; }
+fi
+if [ ! -e /dev/dri/renderD128 ]; then
+  export WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1
+  export WLR_NO_HARDWARE_CURSORS=1 WLR_SCENE_DEBUG_DAMAGE=rerender
+fi
+command -v dbus-run-session >/dev/null && set -- dbus-run-session "$@"
+echo "n-wm: log in $HOME/n-wm.log"
+exec "$@" > "$HOME/n-wm.log" 2>&1
