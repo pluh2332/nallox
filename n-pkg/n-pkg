@@ -2,6 +2,7 @@
 # n-pkg: tiny source package tool for nallox (BSD-2-Clause)
 PORTS=${PORTS:-/usr/ports}
 CACHE=/var/cache/n-pkg
+BINURL=${BINURL:-https://github.com/pluh2332/nallox-bin/releases/download/bin}
 DB=/var/db/n-pkg
 die() { echo "n-pkg: $*" >&2; exit 1; }
 pytar() {
@@ -11,7 +12,15 @@ pytar() {
 load() {
   [ -f "$PORTS/$1/recipe" ] || die "no recipe for '$1'"
   version= url= sha256= deps= gnumake=; unset -f post build 2>/dev/null
+  unset rdeps
   . "$PORTS/$1/recipe"
+  b="${1##*/}-$version.tar.xz"
+  h=$(grep " $b\$" "$CACHE/SHA256SUMS" 2>/dev/null | cut -d' ' -f1)
+  if [ -z "$PKGOUT" ] && [ -n "$url" ] && [ -n "$h" ]; then
+    url="$BINURL/$b" sha256=$h deps=${rdeps-$deps} gnumake=
+    build() { cp -a . "$DESTDIR/"; }
+    BIN=1
+  else BIN=; fi
 }
 add() {
   [ -f "$DB/$1.list" ] && { echo "n-pkg: $1 is already installed"; return 0; }
@@ -33,7 +42,8 @@ add() {
     rm -rf "$w"; mkdir -p "$w/src" "$w/dest" || exit 1
     case "$f" in *.zip) python3 -m zipfile -e "$f" "$w/src" ;; *) tar -xf "$f" -C "$w/src" || pytar "$f" "$w/src" ;; esac || die "unpack failed for $f"
     d=$(ls "$w/src" | head -1); if [ $(( $(ls "$w/src" | wc -l) )) -eq 1 ] && [ -d "$w/src/$d" ]; then cd "$w/src/$d"; else cd "$w/src"; fi || die "no source folder"
-    mk=bmake; if [ "$gnumake" = 1 ]; then mk=gmake; fi; mkdir -p "$w/bin"; ln -sf "/usr/bin/$mk" "$w/bin/make"; CC=clang CXX=clang++ CFLAGS="${CFLAGS:--O2 -fPIC}" CXXFLAGS="${CXXFLAGS:--O2 -fPIC}" PATH="$w/bin:$PATH" DESTDIR="$w/dest" JOBS=$(nproc 2>/dev/null || echo 1) sh -e -c '. "$1"; build' sh "$PORTS/$1/recipe" || die "$1: build failed (see output above)"
+    mk=bmake; if [ "$gnumake" = 1 ]; then mk=gmake; fi; mkdir -p "$w/bin"; ln -sf "/usr/bin/$mk" "$w/bin/make"; CC=clang CXX=clang++ CFLAGS="${CFLAGS:--O2 -fPIC}" CXXFLAGS="${CXXFLAGS:--O2 -fPIC}" PATH="$w/bin:$PATH" DESTDIR="$w/dest" JOBS=$(nproc 2>/dev/null || echo 1) BIN="$BIN" sh -e -c '. "$1"; if [ "$BIN" = 1 ]; then cp -a . "$DESTDIR/"; else build; fi' sh "$PORTS/$1/recipe" || die "$1: build failed (see output above)"
+    if [ -n "$PKGOUT" ]; then mkdir -p "$PKGOUT" && tar -C "$w" -cJf "$PKGOUT/${1##*/}-$version.tar.xz" dest || die "packaging failed"; fi
     (cd "$w/dest" && find . \( -type f -o -type l \) | sed 's|^\./||') > "$DB/$1.list.tmp"
     while read x; do [ -e "/$x" ] && echo "n-pkg: warning: overwriting /$x"; done < "$DB/$1.list.tmp"
     cp -RP "$w/dest/." / || die "install failed"
@@ -46,7 +56,7 @@ add() {
 case "$1" in
 add) [ -n "$2" ] || die "usage: n-pkg add NAME..."; shift; for p in "$@"; do add "$p" || die "$p failed"; done ;;
 remove) [ -f "$DB/$2.list" ] || die "$2 is not installed"; while read f; do rm -f "/$f"; done < "$DB/$2.list"; rm -f "$DB/$2.list"; echo "n-pkg: $2 removed" ;;
-sync) n-sync ;;
+sync) n-sync; mkdir -p "$CACHE"; curl -fsSL -o "$CACHE/SHA256SUMS" "$BINURL/SHA256SUMS" || echo "n-pkg: no binary list" ;;
 prune) for p in $(cat "$PORTS/BUILDTOOLS" 2>/dev/null); do [ -f "$DB/$p.list" ] && "$0" remove "$p"; done ;;
 list) (cd "$DB" 2>/dev/null && find . -name '*.list' | sed 's|^\./||;s|\.list$||' | sort) ;;
 search) (cd "$PORTS" && find . -name recipe | sed 's|^\./||;s|/recipe$||' | grep -e "${2:-.}" | sort) ;;
