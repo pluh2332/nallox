@@ -17,8 +17,8 @@ load() {
   b="${1##*/}-$version.tar.xz"
   h=$(grep " $b\$" "$CACHE/SHA256SUMS" 2>/dev/null | cut -d' ' -f1)
   if [ -z "$PKGOUT" ] && [ -n "$url" ] && [ -n "$h" ]; then
-    url="$BINURL/$b" sha256=$h deps=${rdeps-$deps} gnumake=
-    build() { cp -a . "$DESTDIR/"; }
+    url="$BINURL/$b" sha256=$h deps=${rdeps-} gnumake=
+    build() { cp -RP . "$DESTDIR/"; }
     BIN=1
   else BIN=; fi
 }
@@ -42,7 +42,7 @@ add() {
     rm -rf "$w"; mkdir -p "$w/src" "$w/dest" || exit 1
     case "$f" in *.zip) python3 -m zipfile -e "$f" "$w/src" ;; *) tar -xf "$f" -C "$w/src" || pytar "$f" "$w/src" ;; esac || die "unpack failed for $f"
     d=$(ls "$w/src" | head -1); if [ $(( $(ls "$w/src" | wc -l) )) -eq 1 ] && [ -d "$w/src/$d" ]; then cd "$w/src/$d"; else cd "$w/src"; fi || die "no source folder"
-    mk=bmake; if [ "$gnumake" = 1 ]; then mk=gmake; fi; mkdir -p "$w/bin"; ln -sf "/usr/bin/$mk" "$w/bin/make"; CC=clang CXX=clang++ CFLAGS="${CFLAGS:--O2 -fPIC}" CXXFLAGS="${CXXFLAGS:--O2 -fPIC}" PATH="$w/bin:$PATH" DESTDIR="$w/dest" JOBS=$(nproc 2>/dev/null || echo 1) BIN="$BIN" sh -e -c '. "$1"; if [ "$BIN" = 1 ]; then cp -a . "$DESTDIR/"; else build; fi' sh "$PORTS/$1/recipe" || die "$1: build failed (see output above)"
+    mk=bmake; if [ "$gnumake" = 1 ]; then mk=gmake; fi; mkdir -p "$w/bin"; ln -sf "/usr/bin/$mk" "$w/bin/make"; CC=clang CXX=clang++ CFLAGS="${CFLAGS:--O2 -fPIC}" CXXFLAGS="${CXXFLAGS:--O2 -fPIC}" PATH="$w/bin:$PATH" DESTDIR="$w/dest" JOBS=$(nproc 2>/dev/null || echo 1) BIN="$BIN" sh -e -c '. "$1"; if [ "$BIN" = 1 ]; then cp -RP . "$DESTDIR/"; else build; fi' sh "$PORTS/$1/recipe" || die "$1: build failed (see output above)"
     if [ -n "$PKGOUT" ]; then mkdir -p "$PKGOUT" && tar -C "$w" -cJf "$PKGOUT/${1##*/}-$version.tar.xz" dest || die "packaging failed"; fi
     (cd "$w/dest" && find . \( -type f -o -type l \) | sed 's|^\./||') > "$DB/$1.list.tmp"
     while read x; do [ -e "/$x" ] && echo "n-pkg: warning: overwriting /$x"; done < "$DB/$1.list.tmp"
