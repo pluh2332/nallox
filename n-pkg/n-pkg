@@ -29,7 +29,7 @@ add() {
     load "$1"
     mkdir -p "$CACHE/src" "$CACHE/build" "$(dirname "$DB/$1.list")" || exit 1
     if [ -z "$url" ]; then : > "$DB/$1.list"; echo "n-pkg: $1 installed (meta)"; exit 0; fi
-    f="$CACHE/src/${1##*/}-${url##*/}"
+    f="$CACHE/src/${BIN:+bin-}${1##*/}-${url##*/}"
     [ -f "$f" ] || curl -fL -o "$f" "$url" || { rm -f "$f"; die "download failed: $url"; }
     h=$(sha256sum "$f" | cut -d' ' -f1)
     if [ -z "$sha256" ]; then
