@@ -3,131 +3,247 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>nallox — ports</title>
+  <title>nallox — binaries</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <img src="logo.png" alt="nallox logo" class="logo">
-    <p class="subtitle">nallox ports</p>
+    <p class="subtitle">nallox binaries</p>
   </header>
 
   <hr>
 
   <nav>
     <a href="index.html">Home</a>
-    <a href="https://github.com/pluh2332/nallox/releases">Releases</a>
+    <a href="https://github.com/pluh2332/nallox-bin/releases">Releases</a>
   </nav>
 
   <main>
-    <p id="port-count">Loading ports...</p>
+    <p id="port-count">Loading binaries...</p>
     <div id="ports-list"></div>
   </main>
 
   <script>
-    const REPO = 'pluh2332/nallox-ports';
-    const IGNORE = new Set(['tools', 'BUILDTOOLS', 'LICENSE', '.git', '.github']);
+    const REPO = 'pluh2332/nallox-bin';
+    const IGNORE = new Set(['SHA256SUMS']);
 
     const TAG_RULES = {
       exact: {
-        // audio
-        'alsa-lib': 'audio',
+        // window managers / compositors
+        'driftwm': 'wm',
+        'dwl': 'wm',
+        'hevel': 'wm',
+        'labwc': 'wm',
+        'mango': 'wm',
+        'mouffette': 'wm',
+        'niri': 'wm',
+        'swayfx': 'wm',
+        'umbriel': 'wm',
+        'mojito': 'wm',
+        'neuswc': 'wm',
+        'neuwld': 'wm',
 
-        // games
-        'bsd-games': 'games',
+        // wayland utilities & bars
+        'fuzzel': 'wayland',
+        'grim': 'wayland',
+        'mako-notifier': 'wayland',
+        'rofi': 'wayland',
+        'seatd': 'wayland',
+        'slurp': 'wayland',
+        'swaybg': 'wayland',
+        'swayidle': 'wayland',
+        'swaylock': 'wayland',
+        'waybar': 'wayland',
+        'wayland': 'wayland',
+        'wayland-protocols': 'wayland',
+        'wl-clipboard': 'wayland',
+        'wlroots': 'wayland',
+        'wlr-randr': 'wayland',
+        'wofi': 'wayland',
+        'scenefx': 'wayland',
+        'xwayland': 'wayland',
+        'xwayland-satellite': 'wayland',
+        'yambar': 'wayland',
+
+        // terminals & multiplexers
+        'alacritty': 'term',
+        'foot': 'term',
+        'kitty': 'term',
+        'st': 'term',
+        'tmux': 'term',
+
+        // shells & prompts
+        'bash': 'shell',
+        'dash': 'shell',
+        'mksh': 'shell',
+        'oksh': 'shell',
+        'rc': 'shell',
+        'starship': 'shell',
+        'tcsh': 'shell',
 
         // editors
         'vim': 'editor',
         'vis': 'editor',
 
-        // shells
-        'dash': 'shell',
-        'mksh': 'shell',
-        'oksh': 'shell',
-        'rc': 'shell',
-        'tcsh': 'shell',
+        // browsers
+        'firefox': 'browser',
+        'netsurf': 'browser',
 
-        // terminals & multiplexers
-        'foot': 'term',
-        'tmux': 'term',
+        // file managers
+        'lf': 'fm',
+        'nnn': 'fm',
+        'yazi': 'fm',
 
-        // wayland / x11 / graphics
-        'fuzzel': 'wayland',
-        'grim': 'wayland',
-        'slurp': 'wayland',
-        'yambar': 'wayland',
-        'wayland': 'wayland',
-        'wayland-protocols': 'wayland',
-        'wlroots': 'wayland',
-        'scenefx': 'wayland',
-        'nallox-wayland': 'wayland',
-        'seatd': 'wayland',
-        'xwayland': 'x11',
+        // audio & media
+        'alsa-lib': 'audio',
+        'pipewire': 'audio',
+        'wireplumber': 'audio',
+        'ffmpeg': 'media',
+        'mpv': 'media',
+        'libass': 'media',
+        'libplacebo': 'media',
+
+        // games & fun
+        'bsd-games': 'games',
+        'cbonsai': 'fun',
+        'cmatrix': 'fun',
+        'figlet': 'fun',
+        'lavat': 'fun',
+        'nyancat': 'fun',
+        'sl': 'fun',
+        'tty-clock': 'fun',
+
+        // graphics & toolkits
+        'atk': 'gfx',
+        'cairo': 'gfx',
+        'fcft': 'gfx',
+        'fribidi': 'gfx',
+        'gdk-pixbuf': 'gfx',
+        'glm': 'gfx',
+        'gtk3': 'gfx',
+        'harfbuzz': 'gfx',
+        'lcms2': 'gfx',
+        'mesa': 'gfx',
+        'pango': 'gfx',
+        'pixman': 'gfx',
+        'spirv-headers': 'gfx',
+        'spirv-llvm-translator': 'gfx',
+        'spirv-tools': 'gfx',
+        'vulkan-headers': 'gfx',
+
+        // x11
         'xkbcomp': 'x11',
         'xkeyboard-config': 'x11',
         'xorgproto': 'x11',
         'xtrans': 'x11',
         'util-macros': 'x11',
-        'mesa': 'gfx',
-        'cairo': 'gfx',
-        'pixman': 'gfx',
-        'fcft': 'gfx',
+
+        // fonts
+        'adwaita-fonts': 'fonts',
+        'dejavu-fonts': 'fonts',
         'fontconfig': 'fonts',
         'freetype': 'fonts',
         'inter': 'fonts',
         'jetbrains-mono': 'fonts',
+        'liberation-fonts': 'fonts',
         'noto-sans': 'fonts',
         'noto-sans-mono': 'fonts',
         'noto-serif': 'fonts',
 
+        // languages & compilers
+        'go': 'lang',
+        'llvm': 'lang',
+        'lpeg': 'lang',
+        'lua': 'lang',
+        'node': 'lang',
+        'perl': 'lang',
+        'python': 'lang',
+        'python3': 'lang',
+        'rust': 'lang',
+        'zig': 'lang',
+
         // build & dev tools
         'bison': 'build',
+        'cbindgen': 'build',
         'cmake': 'build',
+        'entr': 'dev',
         'flex': 'build',
+        'git-base': 'dev',
+        'glad2': 'build',
         'gmake': 'build',
+        'gperf': 'build',
+        'hyperfine': 'dev',
+        'lazygit': 'dev',
         'm4': 'build',
+        'mako': 'build',
         'meson': 'build',
+        'nasm': 'build',
         'ninja': 'build',
         'pkgconf': 'build',
         'scdoc': 'build',
-        'git-base': 'dev',
 
-        // languages
-        'lua': 'lang',
-        'lpeg': 'lang',
-        'perl': 'lang',
-        'python3': 'lang',
+        // archives & compression
+        'bzip2': 'archive',
+        'rarfast': 'archive',
+        'unzip': 'archive',
+        'zip': 'archive',
+        'zlib': 'archive',
 
         // network & security
         'curl': 'net',
-        'openssh': 'net',
         'libressl': 'sec',
         'opendoas': 'sys',
+        'openssh': 'net',
 
-        // system / cli utilities
+        // system & hardware
+        'basu': 'sys',
+        'brightnessctl': 'sys',
         'btop': 'sys',
+        'dbus': 'sys',
+        'duf': 'sys',
+        'dust': 'sys',
+        'fastfetch': 'sys',
         'htop': 'sys',
-        'pfetch': 'sys',
-        'file': 'util',
-        'jq': 'util',
         'hwdata': 'sys',
+        'ncdu': 'sys',
+        'pfetch': 'sys',
         'usbutils': 'sys',
 
-        // database
+        // cli utilities
+        'bat': 'util',
+        'fd': 'util',
+        'file': 'util',
+        'fzf': 'util',
+        'jq': 'util',
+        'ripgrep': 'util',
+        'zoxide': 'util',
+
+        // database & serialization
         'sqlite': 'db',
-
-        // documentation
-        'man-pages': 'docs',
-        'mandoc': 'docs',
-
-        // core libs (without lib- prefix)
+        'attrs': 'lib',
+        'cjson': 'lib',
         'expat': 'lib',
+        'glib': 'lib',
+        'jinja2': 'lib',
+        'json-c': 'lib',
+        'markupsafe': 'lib',
         'mtdev': 'lib',
         'ncurses': 'lib',
+        'nlohmann-json': 'lib',
+        'packaging': 'lib',
+        'pcre2': 'lib',
+        'pyyaml': 'lib',
+        'simde': 'lib',
         'tllist': 'lib',
-        'zlib': 'lib',
-      },
+        'tomlplusplus': 'lib',
+        'xxhash': 'lib',
+        'yyjson': 'lib',
 
+        // docs
+        'man-pages': 'docs',
+        'mandoc': 'docs',
+      },
       patterns: [
         { match: /-fonts$|^font-/, tag: 'fonts' },
         { match: /^libX|^xcb-|^libxcb/, tag: 'x11' },
@@ -135,45 +251,68 @@
       ],
     };
 
-    function getTag(name) {
+    function pkgNameFromAsset(filename) {
+      return filename
+        .replace(/\.(tar\.(gz|xz|zst|bz2)|tgz|txz|tzst|tbz2|zip|pkg|apk|xbps)$/i, '')
+        .replace(/-(git|[0-9a-f]{40})$/i, '')
+        .replace(/[-_](v|r|R)?[0-9]+([._-][0-9a-zA-Z]+)*$/, '');
+    }
+
+    function getTag(filename) {
+      const name = pkgNameFromAsset(filename);
       if (TAG_RULES.exact[name]) return TAG_RULES.exact[name];
       for (const rule of TAG_RULES.patterns) {
         if (rule.match.test(name)) return rule.tag;
       }
-      return 'misc';
+      return 'bin';
     }
 
-    async function loadPorts() {
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    async function loadBinaries() {
       const countEl = document.getElementById('port-count');
       const listEl = document.getElementById('ports-list');
 
       try {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/contents`);
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`);
         if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
-        const items = await res.json();
+        const releases = await res.json();
 
-        const ports = items
-          .filter(i => i.type === 'dir' && !IGNORE.has(i.name))
+        const assets = releases
+          .flatMap(r => (r.assets || []).map(a => ({ ...a, tag_name: r.tag_name })))
+          .filter(a => !IGNORE.has(a.name))
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        countEl.textContent = `${ports.length} ports`;
+        countEl.textContent = `${assets.length} binaries`;
 
-        listEl.innerHTML = ports.map(p => {
-          const tag = getTag(p.name);
+        if (!assets.length) {
+          listEl.innerHTML = '<p>No release assets found yet.</p>';
+          return;
+        }
+
+        listEl.innerHTML = assets.map(a => {
+          const tag = getTag(a.name);
+          const size = formatBytes(a.size);
           return `
             <div class="port-row">
-              <a href="${p.html_url}" target="_blank" rel="noopener">${p.name}</a>
+              <a href="${a.browser_download_url}" rel="noopener">${a.name}</a>
+              <span class="meta">${a.tag_name}${size ? ` · ${size}` : ''}</span>
               <span class="tag">${tag}</span>
             </div>
           `;
         }).join('');
       } catch (err) {
-        countEl.textContent = 'Failed to load ports.';
+        countEl.textContent = 'Failed to load binaries (API rate limit or empty releases).';
         console.error(err);
       }
     }
 
-    loadPorts();
+    loadBinaries();
   </script>
 </body>
 </html>
